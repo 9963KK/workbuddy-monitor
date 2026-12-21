@@ -16,6 +16,8 @@
 - **可选：WorkBuddy 模型供应商**：把 WorkBuddy 作为 DSH 模型直连使用（`/v2/chat/completions`），不经 Magpie。
 - **完整模型能力**：目录按实测声明多模态（支持读图）与推理强度（`low / medium / high / max`），在模型选择器里直接切换。
 
+当前版本已验证的 DSH 版本：`0.2.2`、`0.3.0-rc.4`（`0.3.x` 兼容范围见 `package.json`）。
+
 ## 截图
 
 ### 设置面板（设置 → WorkBuddy 用量）

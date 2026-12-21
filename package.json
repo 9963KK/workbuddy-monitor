@@ -1,9 +1,12 @@
 {
   "name": "workbuddy-monitor",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "实时监控 WorkBuddy 积分用量与免费用户的 24h 窗口额度：输入框双环徽标 + 设置页面板，支持多账号、每日自动签到与免费/付费识别（附可选直连模型供应商）。",
   "type": "module",
   "main": "lib/host.js",
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
   "exports": {
     ".": "./lib/host.js",
     "./client": "./lib/client.js",
@@ -46,15 +49,16 @@
       ]
     },
     "compatibility": {
-      "dsh": ">=0.2.0",
+      "dsh": ">=0.2.0 <0.3.0 || >=0.3.0-rc.4 <0.4.0-0",
       "verified": [
-        "0.2.2"
+        "0.2.2",
+        "0.3.0-rc.4"
       ]
     }
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "^4.0.5",
-    "@deepseek-ai/dsh-llm": ">=0.2.0 <0.3.0",
+    "@deepseek-ai/dsh-llm": ">=0.2.0 <0.3.0 || >=0.3.0-rc.4 <0.4.0-0",
     "@deepseek-ai/schemastery": "^3.18.1"
   },
   "publishConfig": {

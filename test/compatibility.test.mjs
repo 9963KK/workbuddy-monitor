@@ -133,3 +133,54 @@ test('only the active launcher and matching boot package identify the runtime', 
   assert.equal(envStatus(host).status, 'unknown')
   delete process.env.DSH_VERSION
 })
+
+test('workspace detection requires the active CLI and its own local boot dependency', () => {
+  const root = path.join(home, 'source')
+  const version = '0.3.0-rc.4'
+  const boot = '@deepseek-ai/dsh-app-boot'
+  const manifest = (dir, name, extra = {}) => {
+    fs.mkdirSync(dir, { recursive: true })
+    fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name, version, ...extra }))
+  }
+  const cli = path.join(root, 'apps/cli')
+  const runtime = path.join(root, 'packages/boot/app-boot')
+  const project = path.join(root, 'apps/desktop/.desktop-build/development/project')
+  const link = (parent, name, target) => {
+    const at = path.join(parent, 'node_modules', name)
+    fs.mkdirSync(path.dirname(at), { recursive: true })
+    fs.symlinkSync(target, at, 'junction')
+    return at
+  }
+  const installAnchor = path.join(link(project, '@deepseek-ai/dsh', cli), 'package.json')
+  const host = { ...ctx, get: key => key === 'profileContext' ? { installAnchor } : undefined }
+  const status = () => envStatus(host).status
+  const unknown = () => assert.equal(status(), 'unknown')
+  manifest(root, '@deepseek-ai/dsh-root', { private: true })
+  fs.writeFileSync(path.join(root, 'pnpm-workspace.yaml'), 'packages: [apps/*, packages/*/*]')
+  manifest(cli, '@deepseek-ai/dsh', { dependencies: { [boot]: 'workspace:*' } })
+  manifest(runtime, boot)
+  const dependency = link(cli, boot, runtime)
+  unknown() // no boot visible from the Desktop install anchor
+  const projected = link(project, boot, runtime)
+  assert.equal(status(), 'compatible-unverified')
+  assert.equal(envStatus(host).dsh, version)
+  manifest(runtime, boot, { version: '0.2.2' })
+  unknown()
+  manifest(runtime, 'unrelated')
+  unknown()
+  manifest(runtime, boot)
+  manifest(root, 'unrelated', { private: true })
+  unknown()
+  manifest(root, '@deepseek-ai/dsh-root', { private: true })
+  const foreign = path.join(home, 'foreign')
+  manifest(foreign, boot)
+  fs.unlinkSync(projected)
+  link(project, boot, foreign)
+  unknown()
+  fs.unlinkSync(projected)
+  link(project, boot, runtime)
+  fs.unlinkSync(dependency)
+  unknown()
+  link(cli, boot, foreign)
+  unknown()
+})

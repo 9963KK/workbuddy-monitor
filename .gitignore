@@ -3,3 +3,4 @@ dist/
 *.tgz
 .DS_Store
 /acceptance-results/
+__pycache__/

@@ -1,56 +1,75 @@
-# workbuddy-monitor
+# WorkBuddy Monitor
 
-> 在 DeepSeek Harness 中查看 WorkBuddy 账号积分和套餐。
-> Monitor WorkBuddy account credits in DeepSeek Harness.
+在 DeepSeek Harness 里查看 WorkBuddy 积分和套餐，切换直连账号，也可把 WorkBuddy 用作模型供应商。
 
-## 功能
+> **版本提示**　本文介绍 master 的功能。npm 上的 `0.4.0` 是较早的安装包，尚未包含本轮兼容性修复、账号切换和单环界面。源码的版本号目前也为 `0.4.0`。等新版本发布后，再通过插件管理器更新。
 
-- **积分单环**：选择 WorkBuddy 模型后，输入框旁显示剩余积分比例。悬停查看账号与积分明细，设置页显示套餐。
-- **多账号直连**：面板可添加账号。点「使用此账号」后只用指定账号，失败不会切换。点「恢复自动轮流」后按请求轮换，账号限流、余额不足或认证失败可换号。面板只显示标注账号的积分，刷新不会推进轮询。
-- **命令行切换**：在插件安装目录执行 `node lib/switch.js` 查看账号，加账号 ID 固定使用，加 `--auto` 恢复轮询。
-- **每日自动签到**：自动领取每日签到积分，显示「今日已签到 / 连续 N 天 / +N 积分/天」。
-- **Magpie 接入开关**：检测到本机 Magpie 才可用；开启后模型与监控数据都走本机 Magpie。
-- **环境自检**：显示本机 DSH 与插件版本，并检查所依赖的宿主接口是否仍在；DSH 升级后未验证会给出提示。
-- **可选：WorkBuddy 模型供应商**：把 WorkBuddy 作为 DSH 模型直连使用（`/v2/chat/completions`），不经 Magpie。
-- **完整模型能力**：目录按实测声明多模态（支持读图）与推理强度（`low / medium / high / max`），在模型选择器里直接切换。
+## 安装与登录
 
-## 截图
-
-### 设置导航图标
-
-![设置图标](docs/screenshots/settings-icon.png)
-
-### 作为模型供应商（可选）
-
-| 模型选择器里的 WorkBuddy 模型 | 直连对话 |
-|---|---|
-| ![模型列表](docs/screenshots/model-list.png) | ![对话](docs/screenshots/chat-direct.png) |
-
-## 宿主兼容性
-
-保留宿主原有的 `>=0.2.0 <0.3.0` 准入范围。宿主会将预发布版纳入比较，自检采用相同规则。npm 默认排除预发布版，因此另列出 0.2.2-rc.5、0.2.3-alpha.4、0.3.0-rc.2、0.3.0-rc.3 和 0.3.0-rc.4。通过准入仅表示符合范围。只有历史验证列表中的精确版本 0.2.2 在必要接口齐全时显示已验证。
-
-自检基于当前进程的 profileContext.installAnchor 核对 DSH CLI 与 dsh-app-boot 的版本。缺少锚点时可读取进程提供的 DSH_VERSION。无法识别版本或安装信息不一致时显示未知。缺少必要接口或超出声明范围时显示不支持。
-
-从源码 link 前先运行 `npm install --legacy-peer-deps` 安装运行依赖，再运行 `npm test`。通过插件管理器安装时由包管理器安装依赖。
-
-## 安装
+安装 npm 已发布版本：
 
 ```bash
 dsh plugin add workbuddy-monitor
 ```
 
-首次使用需登录 WorkBuddy 账号：打开 **设置 → WorkBuddy 用量**，点「＋ 添加账号」，按提示在浏览器完成登录（令牌保存在本机、自动刷新）。也可用命令行：
+在 **设置 → WorkBuddy 用量 → ＋ 添加账号** 中完成登录。也可在插件安装目录运行 `node lib/login.js 账号备注名`。登录令牌保存在本机 `~/.config/dsh-workbuddy-credits/`，可自动刷新。请勿分享这个目录、授权链接或包含真实账号信息的截图。
+
+## 看懂积分单环
+
+选择 WorkBuddy 模型后，输入框旁的圆环显示**所标账号的剩余积分比例**。悬停查看账号与明细，设置页可查看套餐。直连数据来自 WorkBuddy 官方计费接口。缺少总额时只显示积分数，缺少余额时显示未知，接口失败时提示不可用。
+
+本机日志无法可靠区分账号，也看不到其他设备的消耗，因此已移除 24 小时 token 估算。收到限流时仍处理服务端错误。
+
+![RC.4 Web 模拟账号 Other QA 剩余 20% 的单环与积分明细](docs/screenshots/credits-web.png)
+
+## 多账号怎么用
+
+| 直连模式 | 如何选择 | 请求失败时 | 面板与徽标 |
+| --- | --- | --- | --- |
+| 固定使用 | 点击「使用此账号」 | 保留错误，不会切换到其他账号 | 显示指定账号 |
+| 自动轮流 | 多账号默认模式，也可点「恢复自动轮流」 | 按请求轮换，认证失败、余额不足、限流或连接失败时可能尝试下一账号 | 只显示标注的账号，余额不汇总，刷新不改变请求顺序 |
+
+若希望只消耗一个账号的额度，请选固定使用。命令行可运行 `node lib/switch.js` 查看账号，加账号 ID 固定使用，加 `--auto` 恢复轮询。
+
+![RC.4 Web 设置页的两个模拟账号与固定使用按钮](docs/screenshots/accounts-web.png)
+
+以上截图均来自隔离 Web 验收，使用合成账号和积分。可选的每日自动签到会尝试为已登录的各账号领取积分，独立于模型路由。启用本机 Magpie 接入后，模型和监控改走网关，直连切号规则只适用于直连模式。
+
+## Harness 兼容性
+
+以下为当前 master 产品代码的验收记录。Web 使用官方宿主、隔离配置和模拟计费与模型服务。
+
+| Harness | npm 严格安装、CLI 启动与配置 | Web 操作 |
+| --- | --- | --- |
+| 0.2.2-rc.5 | 通过 | 未测 |
+| 0.2.3-alpha.4 | 通过 | 未测 |
+| 0.3.0-rc.2 | 通过 | 未测 |
+| 0.3.0-rc.3 | 通过 | 通过 |
+| 0.3.0-rc.4 | 通过 | 通过 |
+
+Web 验收覆盖切号、积分单环、模型列表、图片字节、禁用与重启。此前的兼容性候选另做过 Mac 开发版和真实账号测试，单环版本未重跑这两项。正式版 0.2.2 和 0.3.0 在本轮验收时无法获取，均跳过。
+
+宿主准入范围为 `>=0.2.0 <0.3.0`，包含范围内预发布版。正式版 0.3.0 在范围外。自检的「已验证」来自插件清单的精确版本列表，目前仅含历史版本 0.2.2，且要求必要接口齐全。上表五版显示「兼容范围内，未验证」属于预期行为。无法识别运行版本时显示未知。
+
+## 测试与贡献
+
+使用完整 Git 历史和 Linux 环境，详见[验收指南](https://github.com/9963KK/workbuddy-monitor/blob/master/acceptance/README.md)。
 
 ```bash
-node <插件安装目录>/lib/login.js 账号备注名
+npm ci --legacy-peer-deps --ignore-scripts
+npm test
+python3 -m unittest discover -s ci
+npm run acceptance -- --candidate HEAD
 ```
 
-## 数据来源与说明
+验收使用已提交的 HEAD。提交 PR 时请附宿主版本、复现步骤和脱敏测试结果。感谢 [@leliu](https://github.com/leliu) 在 [PR #1](https://github.com/9963KK/workbuddy-monitor/pull/1) 贡献 RC.4 适配和账号切换。
 
-- 直连模式从 WorkBuddy 官方计费接口读取积分。缺少余额时显示未知，缺少总额时只显示可用积分。限流时保留服务端错误。
-- 依赖 WorkBuddy 客户端接口，可能随官方版本变化；面板「环境自检」会在检测到不兼容时提示更新。
-- 除「每日自动签到」（领取你自己账号的签到积分）外，本插件不修改账号状态。
+## 维护者发布流程
+
+1. 在 npm 的 `workbuddy-monitor` 包设置中配置 [Trusted Publisher](https://docs.npmjs.com/trusted-publishers/)。选择 GitHub Actions，Owner 为 `9963KK`，Repository 为 `workbuddy-monitor`，Workflow filename 为 `publish.yml`，Environment 留空。允许直接 `npm publish`，无需 dist-tag 管理权限或长期 token。建议在 GitHub 限制 `v*` 标签的创建和更新权限。
+2. 发布工作流使用 GitHub 托管的 Ubuntu、Node 24.24.0 和随附 npm 11.21.3。npm OIDC 至少要求 Node 22.14.0 和 npm 11.5.1。PR 与普通分支推送只验收。
+3. 首次发布须先由维护者确认。更新版本和锁文件，在 master 验收通过后，才推送与包版本完全一致的新稳定标签 `vX.Y.Z`。该动作会触发真实发布。工作流拒绝非 master 历史中的提交、已发布版本及不高于 latest 的版本，再次验收并校验同一压缩包，附带 provenance。
+4. 若需 npm 端人工批准，可另行改用 `npm stage publish` 并在 npm 仅允许暂存。当前工作流采用直接发布，没有暂存审批环节。
 
 ## License
 

@@ -1,0 +1,50 @@
+name: CI
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master, ci/npm-trusted-publishing]
+  workflow_call:
+    outputs:
+      sha256:
+        value: ${{ jobs.verify.outputs.sha256 }}
+      artifact:
+        value: ${{ jobs.verify.outputs.artifact }}
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    outputs:
+      sha256: ${{ steps.package.outputs.sha256 }}
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+      - name: Install locked test dependencies without peer hosts
+        run: npm ci --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+      - run: npm test
+      - run: python3 -m unittest discover -s ci
+      - run: npm run acceptance -- --candidate HEAD --keep-package
+      - name: Check the installed tarball against the public file list
+        id: package
+        run: |
+          npm pack --ignore-scripts --dry-run --json > "$RUNNER_TEMP/pack.json"
+          python3 ci/package_check.py "$RUNNER_TEMP/pack.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: upload
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        with:
+          name: accepted-package
+          path: dist/candidate.tgz
+          if-no-files-found: error
+          retention-days: 2

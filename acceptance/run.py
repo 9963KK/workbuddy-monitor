@@ -19,7 +19,10 @@ PREVIOUS = AB['B']
 parser = argparse.ArgumentParser()
 parser.add_argument('--candidate', help='trusted local commit to compare with A (default: historical B)')
 parser.add_argument('--legacy-quota', action='store_true', help='test a historical candidate with two rings')
+parser.add_argument('--keep-package', action='store_true', help='retain the exact candidate tgz for CI verification')
 args = parser.parse_args()
+if args.keep_package and not args.candidate:
+    parser.error('--keep-package requires --candidate')
 candidate = args.candidate
 VERSIONS = ['0.2.2', '0.2.2-rc.5', '0.2.3-alpha.4', '0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4', '0.3.0']
 EXTRA = ['0.2.4-beta.1', '']
@@ -174,6 +177,8 @@ def main():
         AB['B'] = sp.check_output(['git','rev-parse','--verify','--end-of-options',
                                   candidate+'^{commit}'],cwd=ROOT,text=True).strip()
     packs = {k:pack(tmp,k,sha) for k,sha in AB.items()}
+    if args.keep_package:
+        shutil.copyfile(packs['B'], OUT/'candidate.tgz')
     controls = {'previous':pack(tmp,'previous',PREVIOUS)} if candidate else {}
     for key, path in {**packs, **controls}.items():
         home = init(tmp/('mock-'+key))

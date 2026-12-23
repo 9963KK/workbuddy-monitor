@@ -18,9 +18,8 @@
     "lib",
     "cordis.patch.yml",
     "README.md",
-    "docs/screenshots/settings-icon.png",
-    "docs/screenshots/model-list.png",
-    "docs/screenshots/chat-direct.png"
+    "docs/screenshots/credits-web.png",
+    "docs/screenshots/accounts-web.png"
   ],
   "keywords": [
     "dsh",

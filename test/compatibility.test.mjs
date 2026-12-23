@@ -20,7 +20,7 @@ test('only exact verified hosts with required capabilities pass', () => {
   for (const [version, expected] of [
     ['', 'unknown'], ['broken', 'unknown'], ['0.2.2', 'verified'],
     ['0.2.2-rc.5', 'compatible-unverified'], ['0.2.3-alpha.4', 'compatible-unverified'],
-    ['0.3.0-rc.3', 'unsupported'], ['0.3.0-rc.4', 'compatible-unverified'],
+    ['0.3.0-rc.2', 'compatible-unverified'], ['0.3.0-rc.3', 'compatible-unverified'], ['0.3.0-rc.4', 'compatible-unverified'],
     ['0.3.0', 'unsupported'], ['0.4.0', 'unsupported'],
   ]) {
     process.env.DSH_VERSION = version
@@ -100,4 +100,36 @@ test('image bytes, signal, deduplication, offload and failed reads', async () =>
   assert.match(result[2].text, /omitted/)
   service.readImageRequest = async () => { throw Error('missing') }
   assert.match((await parts())[0].text, /could not be loaded/)
+})
+
+test('host includes prereleases independently of npm strict peers', () => {
+  process.env.DSH_VERSION = '0.2.4-beta.1'
+  const range = pkg.peerDependencies['@deepseek-ai/dsh-llm']
+  assert.equal(semver.satisfies(process.env.DSH_VERSION, range), false)
+  assert.equal(envStatus(ctx).status, 'compatible-unverified')
+  assert.equal(envStatus(ctx).verifiedOk, false)
+})
+
+test('only the active launcher and matching boot package identify the runtime', () => {
+  const scope = path.join(home, 'launcher', 'node_modules', '@deepseek-ai')
+  const manifest = (name, fields) => {
+    const dir = path.join(scope, name)
+    fs.mkdirSync(dir, { recursive: true })
+    const file = path.join(dir, 'package.json')
+    fs.writeFileSync(file, JSON.stringify({name:'@deepseek-ai/' + name, ...fields}))
+    return file
+  }
+  const version = '0.3.0-rc.4'
+  const installAnchor = manifest('dsh', {version, dependencies:{'@deepseek-ai/dsh-app-boot':version}})
+  const host = {...ctx, get:key => key === 'profileContext' ? {installAnchor} : undefined}
+  delete process.env.DSH_VERSION
+  manifest('dsh-app-boot', {version})
+  assert.equal(envStatus(host).dsh, version)
+  assert.equal(envStatus(host).status, 'compatible-unverified')
+  assert.equal(envStatus(ctx).status, 'unknown')
+  process.env.DSH_VERSION = '0.2.2'
+  assert.equal(envStatus(host).verifiedOk, false)
+  manifest('dsh-app-boot', {version:'0.2.2'})
+  assert.equal(envStatus(host).status, 'unknown')
+  delete process.env.DSH_VERSION
 })

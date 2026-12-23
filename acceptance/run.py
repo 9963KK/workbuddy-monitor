@@ -1,4 +1,5 @@
 """A/B acceptance. Only npm acquisition has network access."""
+import argparse
 import concurrent.futures as cf
 import json
 import os
@@ -14,6 +15,10 @@ results = ROOT / 'acceptance-results'
 results.mkdir(exist_ok=True)
 OUT = Path(tempfile.mkdtemp(prefix='run-', dir=results))
 AB = dict(A='49fb318219a965cdfd3fd091f7a2f4ab837d53ad', B='2d7b8b466dbeea75c69a72fd61677a28834235c9')
+PREVIOUS = AB['B']
+parser = argparse.ArgumentParser()
+parser.add_argument('--candidate', help='trusted local commit to compare with A (default: historical B)')
+candidate = parser.parse_args().candidate
 VERSIONS = ['0.2.2', '0.2.2-rc.5', '0.2.3-alpha.4', '0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4', '0.3.0']
 EXTRA = ['0.2.4-beta.1', '']
 report = dict(inputs=AB, matrix=[], suites={}, fullWeb='BLOCKED: sockets disabled', desktop='SKIP: no desktop runtime')
@@ -53,10 +58,10 @@ def init(d):
     return d
 
 
-def pack(work, key):
+def pack(work, key, sha):
     src = work/key
     src.mkdir()
-    data = sp.check_output(['git', 'archive', AB[key]], cwd=ROOT)
+    data = sp.check_output(['git', 'archive', sha], cwd=ROOT)
     sp.run(['tar', '-xf', '-'], cwd=src, input=data, check=True)
     return src/must(npm(src, 'pack', '--silent')).splitlines()[-1]
 
@@ -163,8 +168,12 @@ def main():
     tmp = Path(directory)
     report['node'] = must(execute(tmp,['-v']))
     report['npm'] = must(npm(tmp,'--version'))
-    packs = {k:pack(tmp,k) for k in AB}
-    for key, path in packs.items():
+    if candidate:
+        AB['B'] = sp.check_output(['git','rev-parse','--verify','--end-of-options',
+                                  candidate+'^{commit}'],cwd=ROOT,text=True).strip()
+    packs = {k:pack(tmp,k,sha) for k,sha in AB.items()}
+    controls = {'previous':pack(tmp,'previous',PREVIOUS)} if candidate else {}
+    for key, path in {**packs, **controls}.items():
         home = init(tmp/('mock-'+key))
         must(npm(home,'install','--legacy-peer-deps',path,'semver@7.8.6','@deepseek-ai/schemastery@3.20.1','react@18.3.1','react-test-renderer@18.3.1'))
         shutil.copy(ROOT/'acceptance/check.mjs', home/'check.mjs')
@@ -207,7 +216,11 @@ def main():
         row['status'] = ('FAIL' if reasons else 'BLOCKED' if 'error' in row or any(r.get('config')=='BLOCKED' for r in [a,b])
                          else 'SKIP' if row.get('availability')=='not-available' else 'PASS')
         print(v or 'unknown', *['/'.join(str(x.get(f,'SKIP')) for x in [a,b]) for f in ['gate','npm','badge','cli','config']],row['status'],sep=' | ')
-    if not any(r['A']['gate'] and not r['B']['gate'] for r in report['matrix'] if r['version']=='0.3.0-rc.3'):
+    # This control must always be the original failing pair, independent of the new B.
+    control = report['suites']['previous' if candidate else 'B']['versions']
+    negative = [dict(version=v,A=report['suites']['A']['versions'][v],B=control[v]) for v in control]
+    report['negativeControl'] = dict(commit=PREVIOUS, matrix=negative)
+    if not any(r['A']['gate'] and not r['B']['gate'] for r in negative if r['version']=='0.3.0-rc.3'):
         blocked.append('negative control not detected')
     if not any(r['B'].get('config')=='PASS' for r in report['matrix']):
         blocked.append('no candidate CLI config checked')

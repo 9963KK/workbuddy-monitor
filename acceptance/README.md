@@ -30,3 +30,9 @@ npm run acceptance
 6. 下载阶段只使用公开 npm registry，关闭 lifecycle 脚本、audit 和更新提示。运行阶段只传最小环境，Linux seccomp 禁止创建网络套接字和发起连接，无法加载过滤器就停止。完整 Web 服务需要监听端口，标 BLOCKED。未执行桌面、真实登录、签到、模型请求或跨设备计费。不要在验收环境中加入真实凭据。
 
 本工具固定 CLI、LLM、semver 和 React 测试依赖版本，传递依赖仍由 npm 解析。修改验收基准或版本支持政策时，请独立复核并更新阴性对照，保留原始失败证据。
+
+## 复测新候选
+
+`npm run acceptance` 继续复现固定 A/B 的失败。用 `npm run acceptance -- --candidate HEAD` 将 B 换为当前已提交的候选，也可指定其他可信本地提交。报告 inputs.B 记录解析后的完整 SHA。候选模式另行打包并安装历史 B，使用同一套检查重新计算原始 A/B 阴性对照，结果在 negativeControl。RC.3 必须能复现历史范围收窄。新候选仍须通过全部准入、安装、配置和组件门槛。
+
+表格的 badge 列是独立注入版本的结果。CLI 的 --dump-config 不会执行插件 apply。当前 CLI 启动时，插件通过 profileContext.installAnchor 定位宿主的 dsh-app-boot，并核对两者版本。未提供安装锚点或无法核对的场景仍需单独验证。

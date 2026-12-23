@@ -2,7 +2,13 @@
 
 在 DeepSeek Harness 里查看 WorkBuddy 积分和套餐，切换直连账号，也可把 WorkBuddy 用作模型供应商。
 
-> **版本提示**　本文介绍 master 的功能。npm 上的 `0.4.0` 是较早的安装包，尚未包含本轮兼容性修复、账号切换和单环界面。源码的版本号目前也为 `0.4.0`。等新版本发布后，再通过插件管理器更新。
+## 0.5.0 更新
+
+- 改进 Harness 0.3.0-rc.3 和 rc.4 的模型发现、图片附件与版本识别。
+- 支持固定账号和自动轮询，固定账号失败时不会换号。感谢 [@leliu 的 PR #1](https://github.com/9963KK/workbuddy-monitor/pull/1)。
+- 单环显示所选账号的官方积分，移除无法按账号区分的本地 24 小时估算。
+
+以上功能从 0.5.0 起提供。请在 [npm 版本列表](https://www.npmjs.com/package/workbuddy-monitor?activeTab=versions) 核对可安装版本。仍在使用 0.4.0 的用户可在新版可用后通过插件管理器更新。
 
 ## 安装与登录
 

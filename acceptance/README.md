@@ -1,17 +1,19 @@
 # WorkBuddy Monitor 自动验收
 
+本次产品变更经授权删除了本机 24h 估算。候选包要求只有一个积分环，未提供余额时显示未知。测试覆盖共享日志、指定账号限流、轮询顺序和只读面板。原版和历史负对照保留双环断言。要复现历史失败请运行 `npm run acceptance`，检查旧双环候选时加 `--candidate <SHA> --legacy-quota`。
+
 在包含下列两个提交的完整 Git checkout 根目录运行。无需先安装当前分支的 npm 依赖。
 
 ```sh
-npm run acceptance
+npm run acceptance -- --candidate HEAD
 ```
 
-使用 Linux、libseccomp.so.2、Python 3.10+、Git、tar、Node 24.22.3+（24.x）和 npm 11。为临时目录预留至少 5 GB，首次需下载官方 CLI 依赖。浅克隆缺少输入提交时请先获取完整历史。命令只读取两个固定提交，不验证未提交的工作区变动。
+使用 Linux、libseccomp.so.2、Python 3.10+、Git、tar、Node 24.22.3+（24.x）和 npm 11。为临时目录预留至少 5 GB，首次需下载官方 CLI 依赖。浅克隆缺少输入提交时请先获取完整历史。命令读取原版、历史故障对照和候选提交，不验证未提交的工作区变动。
 
 | 输入 | Git SHA |
 | --- | --- |
 | A 原版 | 49fb318219a965cdfd3fd091f7a2f4ab837d53ad |
-| B 兼容性修复 | 2d7b8b466dbeea75c69a72fd61677a28834235c9 |
+| 历史 B 兼容性修复 | 2d7b8b466dbeea75c69a72fd61677a28834235c9 |
 
 输出目录为每次运行单独创建的 `acceptance-results/<run>/`，终端最后一行给出 JSON 路径。保留 report.json、各版本 npm 日志和 CLI 配置输出即可复核。CI 应始终保存该目录，保留命令退出码。
 

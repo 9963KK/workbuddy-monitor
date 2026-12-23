@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import semver from 'semver'
 import vm from 'node:vm'
 
+const creditsOnly = process.argv[3] === 'credits-only'
 const suite = { versions: {}, tests: [], unexpected: [] }
 const check = async (name, fn, info=false) => {
   try { suite.tests.push({ name, status:'PASS', observed:await fn() }) }
@@ -133,11 +134,20 @@ await check('image payload with permissive reader',async()=>{
 await check('legacy and current image budgets',()=>{
   for(const field of ['maxBytes','maxImageBytes','imageTargetBytes']) assert.equal(budget[field],image.length,field)
 })
-await check('missing logs must not imply full balance',async()=>{
+if (creditsOnly) {
+  await check('credits only, no local quota even without logs',async()=>{
+    assert.equal(fs.existsSync(dir+'lib/tokenwindow.js'),false)
+    const x=await read('workbuddy-credits')
+    for (const key of ['token','window','windows','capApplies']) assert.equal(key in x,false)
+    assert.equal(x.credits.remaining,80)
+    assert.equal(x.credits.remainingPercent,undefined)
+    assert.equal(x.credits.amount,null)
+  })
+} else await check('missing logs must not imply full balance',async()=>{
   const x=await read('workbuddy-credits')
   assert.notEqual(x.token.remainingPercent,100,'zero samples shown as 100% remaining (local estimate only)')
 },true)
-await check('shared local 24h estimate vs per-account credits',async()=>{
+await check(creditsOnly?'shared logs ignored, only account credits shown':'shared local 24h estimate vs per-account credits',async()=>{
   const sessions=process.env.DSH_HOME+'/sessions'
   fs.mkdirSync(sessions,{recursive:true})
   const rows=['A','B'].map((uid,i)=>JSON.stringify({type:'assistant/message',time:Date.now()-1000,
@@ -148,10 +158,43 @@ await check('shared local 24h estimate vs per-account credits',async()=>{
   for(const uid of ['A','B']){
     select(uid)
     const x=await read('workbuddy-credits')
-    observed.push([x.user,x.credits.remaining,x.token.amount,x.token.samples])
+    if (creditsOnly) {
+      assert.equal(x.accountId,uid)
+      assert.equal(x.rotating,false)
+      assert.equal('token' in x,false)
+      observed.push([x.user,x.credits.remaining])
+    } else observed.push([x.user,x.credits.remaining,x.token.amount,x.token.samples])
   }
-  assert.deepEqual(observed,[['A',80,30,2],['B',20,30,2]])
+  assert.deepEqual(observed,creditsOnly?[['A',80],['B',20]]:[['A',80,30,2],['B',20,30,2]])
   return observed
+})
+if (creditsOnly) await check('fixed vs rotated requests, read-only panel and 429',async()=>{
+  const auth=await import(dir+'lib/auth.js')
+  const {streamChatRaw}=await import(dir+'lib/engine.js')
+  const send=async()=>{for await(const _ of streamChatRaw({model:'hy3',messages:[{role:'user',content:'test'}]})){}}
+  const mock=global.fetch, calls=[]
+  global.fetch=async(url,opts)=>{
+    if (url==='https://copilot.tencent.com/v2/chat/completions') {
+      calls.push(opts.headers['x-user-id'])
+      if (calls.at(-1)==='B') return new Response('{"reset_at":1999999999}',{status:429})
+    }
+    return mock(url,opts)
+  }
+  try {
+    await assert.rejects(send(),{status:429})
+    assert.deepEqual(calls,['B'])
+    auth.setAutoRotate()
+    await send()
+    await read('dsh-workbuddy/panel')
+    const x=await read('workbuddy-credits')
+    assert.equal(x.rotating,true)
+    assert.equal(x.accountId,'B')
+    assert.equal(x.credits.remaining,20)
+    assert.equal(auth.readState().rr,1)
+    await send()
+    assert.deepEqual(calls,['B','A','B','A'])
+    return calls
+  } finally {global.fetch=mock;select('B')}
 })
 await check('React panel and quota rings on mock routes', async()=>{
   const {default:React}=await import('react')
@@ -179,7 +222,13 @@ await check('React panel and quota rings on mock routes', async()=>{
       badge=renderer.create(React.createElement(slots['conversation.input.right']))
     })
     const labels=badge.root.findAllByType('button').map(x=>x.props['aria-label']).filter(Boolean)
-    assert.ok(labels.some(x=>x.includes('24h')))
+    if (creditsOnly) {
+      assert.equal(labels.length,1)
+      assert.equal(badge.root.findAllByProps({className:'wb-badge'}).length,1)
+      assert.match(labels[0],/剩余 20 积分/)
+      assert.doesNotMatch(JSON.stringify([panel.toJSON(),badge.toJSON()]),/24h|窗口重置|本机估算|200M/i)
+      assert.doesNotMatch(fs.readFileSync(dir+'lib/client.js','utf8'),/24h|tokenSection|capApplies|本机估算/i)
+    } else assert.ok(labels.some(x=>x.includes('24h')))
     assert.ok(labels.some(x=>x.includes('积分总量')))
     assert.match(JSON.stringify(panel.toJSON()),/环境自检/)
     return labels

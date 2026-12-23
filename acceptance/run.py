@@ -18,7 +18,9 @@ AB = dict(A='49fb318219a965cdfd3fd091f7a2f4ab837d53ad', B='2d7b8b466dbeea75c69a7
 PREVIOUS = AB['B']
 parser = argparse.ArgumentParser()
 parser.add_argument('--candidate', help='trusted local commit to compare with A (default: historical B)')
-candidate = parser.parse_args().candidate
+parser.add_argument('--legacy-quota', action='store_true', help='test a historical candidate with two rings')
+args = parser.parse_args()
+candidate = args.candidate
 VERSIONS = ['0.2.2', '0.2.2-rc.5', '0.2.3-alpha.4', '0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4', '0.3.0']
 EXTRA = ['0.2.4-beta.1', '']
 report = dict(inputs=AB, matrix=[], suites={}, fullWeb='BLOCKED: sockets disabled', desktop='SKIP: no desktop runtime')
@@ -177,7 +179,8 @@ def main():
         home = init(tmp/('mock-'+key))
         must(npm(home,'install','--legacy-peer-deps',path,'semver@7.8.6','@deepseek-ai/schemastery@3.20.1','react@18.3.1','react-test-renderer@18.3.1'))
         shutil.copy(ROOT/'acceptance/check.mjs', home/'check.mjs')
-        suite = json.loads(must(execute(home,['check.mjs',json.dumps(VERSIONS+EXTRA)])))
+        oracle = 'credits-only' if key == 'B' and candidate and not args.legacy_quota else 'historical'
+        suite = json.loads(must(execute(home,['check.mjs',json.dumps(VERSIONS+EXTRA),oracle])))
         report['suites'][key] = suite
         for item in suite['tests']:
             print(key,item['status'],item['name'],item.get('error',''),flush=True)

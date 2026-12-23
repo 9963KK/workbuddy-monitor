@@ -1,7 +1,7 @@
 {
   "name": "workbuddy-monitor",
   "version": "0.4.0",
-  "description": "实时监控 WorkBuddy 积分用量与免费用户的 24h 窗口额度：输入框双环徽标 + 设置页面板，支持多账号、每日自动签到与免费/付费识别（附可选直连模型供应商）。",
+  "description": "WorkBuddy 积分单环和套餐监控，支持多账号切换、每日自动签到和可选直连模型供应商。",
   "type": "module",
   "main": "lib/host.js",
   "scripts": {
@@ -18,7 +18,9 @@
     "lib",
     "cordis.patch.yml",
     "README.md",
-    "docs"
+    "docs/screenshots/settings-icon.png",
+    "docs/screenshots/model-list.png",
+    "docs/screenshots/chat-direct.png"
   ],
   "keywords": [
     "dsh",

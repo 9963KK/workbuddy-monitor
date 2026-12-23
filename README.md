@@ -38,6 +38,12 @@
 |---|---|
 | ![模型列表](docs/screenshots/model-list.png) | ![对话](docs/screenshots/chat-direct.png) |
 
+## 宿主兼容性
+
+沿用 0.2.x 正式版范围和原有的 0.2.2 验证记录，另接受 0.2.2-rc.5、0.2.3-alpha.4 和 0.3.0-rc.4。预发布版按具体版本匹配。接口检查和离线测试不计入宿主实测。自检只采用当前进程的 `DSH_VERSION`，没有有效版本时显示未知。缺少必要接口或超出声明范围时显示不支持。
+
+从源码 link 前先运行 `npm install --legacy-peer-deps` 安装运行依赖，再运行 `npm test`。通过插件管理器安装时由包管理器安装依赖。
+
 ## 安装
 
 ```bash

@@ -27,7 +27,7 @@ npm run acceptance -- --candidate HEAD
 1. `git archive` 后分别 `npm pack`，在全新目录执行 npm 严格 peer 安装。若 ERESOLVE，记录 REJECT，再用 legacy-peer-deps 单独安装以继续检查配置。后一步不改变先前结果。
 2. host 列按官方 `@deepseek-ai/dsh-app-boot/src/plugin-compatibility.ts` 中适用于这两个清单的规则计算。优先 engines.dsh，否则检查 DSH peer，使用 includePrerelease。对实际安装版本另直接运行包内 TypeScript 的 evaluatePluginCompatibility（只重定位 semver 导入），结果在 actualGate，差异算失败。RC.3 原版允许、候选拒绝是固定阴性对照。0.2.4-beta.1 为合成样本。没有版本时 gate 为 null。
 3. badge 为安装包的 envStatus，单独进程中注入版本并模拟必要能力。旧版依据 verifiedOk 映射。未知版本删除变量。真实 CLI 运行前不传 DSH_VERSION，通过退出钩子记录进程所见值。不要把注入测试当作宿主实际提供版本。
-4. 每版独立安装官方 CLI，每组 A/B 创建不同 HOME、DSH_HOME、Web profile。执行 --version 和 web --dump-config，再将安装产物挂入临时 profile 的依赖和 bundles，检查合成配置包含插件。CLI 能组合配置不保证插件已激活。可设置如 `DSH_BIN_0_3_0_rc_4=/absolute/node_modules/@deepseek-ai/dsh/lib/bin.js` 指向可信的完整 npm 安装树。版本中的点和横线均改成下划线。依赖包仍须可取得，未提供的版本不借用相邻版本。
+4. 每版独立安装官方 CLI，每组 A/B 创建不同 HOME、DSH_HOME、Web profile。执行 --version 和 web --dump-config，再将安装产物挂入临时 profile 的依赖和 bundles，检查合成配置包含插件。CLI 能组合配置不保证插件已激活。矩阵另含官方 0.3.0-rc.5 和 0.4.0-rc.1；Web 和未认证路由检查需独立执行。可设置如 `DSH_BIN_0_3_0_rc_4=/absolute/node_modules/@deepseek-ai/dsh/lib/bin.js` 指向可信的完整 npm 安装树。版本中的点和横线均改成下划线。依赖包仍须可取得，未提供的版本不借用相邻版本。
 5. 组件层运行安装包导出的 apply 和客户端模块，模拟 Cordis、路由、附件、计费和 SSE。React 测试渲染器加载面板和徽标，DOM 查询模拟选中 WorkBuddy 模型。验证路由注销与重启、模型发现、工具往返、缓存用量、图片数据 URL 及失败占位。定时签到回调被截断。24h 样本是临时文件，积分和用量都是合成值。缺失日志的 100% 余量不能当作官方额度。
 6. 下载阶段只使用公开 npm registry，关闭 lifecycle 脚本、audit 和更新提示。运行阶段只传最小环境，Linux seccomp 禁止创建网络套接字和发起连接，无法加载过滤器就停止。完整 Web 服务需要监听端口，标 BLOCKED。未执行桌面、真实登录、签到、模型请求或跨设备计费。不要在验收环境中加入真实凭据。
 

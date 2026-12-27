@@ -1,6 +1,6 @@
 {
   "name": "workbuddy-monitor",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "WorkBuddy 积分单环和套餐监控，支持多账号切换、每日自动签到和可选直连模型供应商。",
   "type": "module",
   "main": "lib/host.js",
@@ -51,7 +51,7 @@
       ]
     },
     "compatibility": {
-      "dsh": ">=0.2.0 <0.3.0 || 0.2.2-rc.5 || 0.2.3-alpha.4 || 0.3.0-rc.2 || 0.3.0-rc.3 || 0.3.0-rc.4",
+      "dsh": ">=0.2.0 <0.3.0 || 0.2.2-rc.5 || 0.2.3-alpha.4 || 0.3.0-rc.2 || 0.3.0-rc.3 || 0.3.0-rc.4 || 0.3.0-rc.5 || 0.4.0-rc.1",
       "verified": [
         "0.2.2"
       ]
@@ -59,7 +59,7 @@
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "^4.0.5",
-    "@deepseek-ai/dsh-llm": ">=0.2.0 <0.3.0 || 0.2.2-rc.5 || 0.2.3-alpha.4 || 0.3.0-rc.2 || 0.3.0-rc.3 || 0.3.0-rc.4",
+    "@deepseek-ai/dsh-llm": ">=0.2.0 <0.3.0 || 0.2.2-rc.5 || 0.2.3-alpha.4 || 0.3.0-rc.2 || 0.3.0-rc.3 || 0.3.0-rc.4 || 0.3.0-rc.5 || 0.4.0-rc.1",
     "@deepseek-ai/schemastery": "^3.18.1"
   },
   "publishConfig": {

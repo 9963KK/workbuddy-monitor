@@ -21,7 +21,8 @@ test('only exact verified hosts with required capabilities pass', () => {
     ['', 'unknown'], ['broken', 'unknown'], ['0.2.2', 'verified'],
     ['0.2.2-rc.5', 'compatible-unverified'], ['0.2.3-alpha.4', 'compatible-unverified'],
     ['0.3.0-rc.2', 'compatible-unverified'], ['0.3.0-rc.3', 'compatible-unverified'], ['0.3.0-rc.4', 'compatible-unverified'],
-    ['0.3.0', 'unsupported'], ['0.4.0', 'unsupported'],
+    ['0.3.0-rc.5', 'compatible-unverified'], ['0.4.0-rc.1', 'compatible-unverified'],
+    ['0.3.0', 'unsupported'], ['0.4.0', 'unsupported'], ['0.4.0-rc.2', 'unsupported'],
   ]) {
     process.env.DSH_VERSION = version
     const env = envStatus(ctx)

@@ -77,9 +77,9 @@ const read=async path=>{
 const select=active=>writeState({mode:'single',active,accounts:['A','B'].map(uid=>({uid,id:uid,access:'mock'+uid}))})
 select('A')
 await check('enable/dispose/re-enable',async()=>{
-  activate(); assert.equal(routes.size,5)
+  activate(); assert.equal(routes.size,6)
   disposers.splice(0).forEach(fn=>fn()); assert.equal(routes.size,0)
-  activate(); assert.equal(routes.size,5)
+  activate(); assert.equal(routes.size,6)
   assert.equal((await read('dsh-workbuddy/diag')).attachments,true)
 })
 await check('panel without injected version',async()=>{
@@ -97,7 +97,7 @@ await check('client slot registration',()=>{
     }}})
   }}}
   vm.runInNewContext(fs.readFileSync(dir+'lib/client.js','utf8'),{window})
-  assert.deepEqual(slots.sort(),['conversation.input.right','settings.section','settings.section.icon'])
+  assert.deepEqual(slots.sort(),['conversation.input.model.label','conversation.input.right','settings.section','settings.section.icon'])
   return slots
 })
 await check('discovery',async()=>{

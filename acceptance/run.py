@@ -24,7 +24,7 @@ args = parser.parse_args()
 if args.keep_package and not args.candidate:
     parser.error('--keep-package requires --candidate')
 candidate = args.candidate
-VERSIONS = ['0.2.2', '0.2.2-rc.5', '0.2.3-alpha.4', '0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4', '0.3.0-rc.5', '0.4.0-alpha.1', '0.4.0-rc.1', '0.3.0']
+VERSIONS = ['0.2.2', '0.2.2-rc.5', '0.2.3-alpha.4', '0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4', '0.3.0-rc.5', '0.4.0-alpha.1', '0.4.0-rc.1', '0.4.0-rc.2', '0.3.0']
 EXTRA = ['0.2.4-beta.1', '']
 report = dict(inputs=AB, matrix=[], suites={}, fullWeb='BLOCKED: sockets disabled', desktop='SKIP: no desktop runtime')
 issues = []

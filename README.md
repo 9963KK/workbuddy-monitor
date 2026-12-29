@@ -2,6 +2,11 @@
 
 在 DeepSeek Harness 里查看 WorkBuddy 积分和套餐，切换直连账号，也可把 WorkBuddy 用作模型供应商。
 
+## 0.5.3 更新
+
+- 修复企业账号下积分显示“未知”：按 access JWT 的 `enterprise_id` 识别企业账号，改用官方桌面客户端同样的 `POST /v2/billing/meter/get-enterprise-user-usage`（带 `X-Enterprise-Id`）读取 `credit` 已用量与 `limitNum` 额度，并显示重置时间。
+- 个人账号仍走原来的 `get-user-resource-summary`。
+
 ## 0.5.2 更新
 
 - 在 0.5.1 基础上补回 Harness `0.4.0-alpha.1` 的精确兼容声明。当前 Harness `0.4.0-rc.1` 的支持由 0.5.1 提供。

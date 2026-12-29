@@ -3,7 +3,7 @@ import test from 'node:test'
 import {
   formatCredits, parseBadgeTag, badgesFromTags, isPromotionActive, primaryPromotion,
   promotionBadge, promotionDiscount, buildModelMeta, busyLabel,
-  paidFallbackFor, isRateLimitCapError, applyPaidFallbackDisplay, filterVisiblePaidModels,
+  paidFallbackFor, isRateLimitCapError, applyPaidFallbackDisplay, filterVisiblePaidModels, modelIconKey,
 } from '../lib/modelmeta.js'
 
 test('formatCredits 把 "x0.29 credits" 变成 "0.29x"', () => {
@@ -250,4 +250,58 @@ test('filterVisiblePaidModels：按配置通用隐藏任意免费/付费模型�
     filterVisiblePaidModels([{ id: 'hy4.1-flash' }, { id: 'hy4.1-flash-paid' }], null).map((m) => m.id),
     ['hy4.1-flash'],
   )
+})
+
+test('modelIconKey：按 WorkBuddy 品牌图标规则从模型 ID/名称推导图标', () => {
+  const cases = [
+    ['auto', 'Auto', 'auto'],
+    ['hy4std', 'Hy4', 'hunyuan'],
+    ['hy4.1-flash', 'Hy4.1 flash', 'hunyuan'],
+    ['hy4.1-flash-paid', 'Hy4.1 flash', 'hunyuan'],
+    ['minimax-m4', 'MiniMax-M4', 'minimax'],
+    ['minimax-m3.1-flash', 'MiniMax-M3.1-Flash', 'minimax'],
+    ['qwen4-max', 'Qwen4-Max', 'qwen'],
+    ['deepseek-v4.1-flash', 'DeepSeek-V4.1-Flash', 'deepseek'],
+    ['deepseek-v4-pro', 'DeepSeek-V4-Pro', 'deepseek'],
+    ['kimi-k3.2-flash', 'Kimi-K3.2-Flash', 'kimi'],
+    ['kimi-k3-1', 'Kimi-K3-1', 'kimi'],
+    ['glm-5.4', 'GLM-5.4', 'glm'],
+    ['glm-5.3', 'GLM-5.3', 'glm'],
+    ['space-bunny', 'Space-Bunny', 'default'],
+    ['step-5', 'Step-5', 'step'],
+    ['mimo-v2.6-pro', 'MiMo-V2.6-Pro', 'mimo'],
+    ['hunyuan-2.0-instruct', 'Hunyuan-2.0-Instruct', 'hunyuan'],
+    ['grok-4', 'Grok-4', 'grok'],
+    ['xai-grok', 'Grok', 'grok'],
+    ['fast-model', 'Fast', 'fast'],
+    ['balanced-model', 'Balanced', 'balanced'],
+    ['deep-model', 'Deep', 'deep'],
+    ['gpt-4o', 'GPT-4o', 'openai'],
+    ['claude-4', 'Claude-4', 'anthropic'],
+    ['gemini-2', 'Gemini-2', 'gemini'],
+    ['unknown', 'Unknown', 'default'],
+    [null, null, 'default'],
+  ]
+  for (const [id, name, expected] of cases) {
+    assert.equal(modelIconKey(id, name), expected, String(id))
+  }
+})
+
+test('buildModelMeta 带出 iconUrl/iconKey，并忽略 data: 图标地址', () => {
+  const remote = 'https://download.codebuddy.cn/codebuddy/ide/model-icons/qwen4-max-icon.svg'
+  const local = 'https://example.test/glm.svg'
+  const catalog = {
+    models: [
+      { id: 'qwen4-max', name: 'Qwen4-Max', iconUrl: remote },
+      { id: 'hy4.1-flash', name: 'Hy4.1 flash', iconUrl: 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=' },
+      { id: 'glm-5.4', name: 'GLM-5.4' },
+    ],
+  }
+  const meta = buildModelMeta(catalog, {}, new Date(), { models: [{ id: 'glm-5.4', iconUrl: local }] })
+  assert.equal(meta['qwen4-max'].iconUrl, remote)
+  assert.equal(meta['qwen4-max'].iconKey, 'qwen')
+  assert.equal(meta['hy4.1-flash'].iconUrl, '')
+  assert.equal(meta['hy4.1-flash'].iconKey, 'hunyuan')
+  assert.equal(meta['glm-5.4'].iconUrl, local)
+  assert.equal(meta['glm-5.4'].iconKey, 'glm')
 })

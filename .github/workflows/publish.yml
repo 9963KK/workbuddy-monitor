@@ -15,12 +15,15 @@ jobs:
     if: github.repository == '9963KK/workbuddy-monitor' && github.event_name == 'push' && github.ref_type == 'tag' && github.event.created && !github.event.deleted && !github.event.forced
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    outputs:
+      dist_tag: ${{ steps.policy.outputs.dist_tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
       - name: Require the tagged commit on master before executing project code
+        id: policy
         run: |
           git merge-base --is-ancestor HEAD refs/remotes/origin/master
           test "$(git rev-parse HEAD)" = "$(git rev-parse --verify "$GITHUB_REF^{commit}")"
@@ -54,7 +57,9 @@ jobs:
       - name: Publish only the exact verified tarball via npm OIDC
         env:
           EXPECTED: ${{ needs.verify.outputs.sha256 }}
+          DIST_TAG: ${{ needs.guard.outputs.dist_tag }}
         run: |
           test "$(npm --version)" = 11.21.3
           test "$(sha256sum dist/candidate.tgz | cut -d ' ' -f1)" = "$EXPECTED"
-          npm publish ./dist/candidate.tgz --access public --ignore-scripts --provenance --registry=https://registry.npmjs.org/
+          case "$DIST_TAG" in latest|alpha) ;; *) exit 1 ;; esac
+          npm publish ./dist/candidate.tgz --tag "$DIST_TAG" --access public --ignore-scripts --provenance --registry=https://registry.npmjs.org/

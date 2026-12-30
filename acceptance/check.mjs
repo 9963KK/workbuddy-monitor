@@ -4,7 +4,10 @@ import semver from 'semver'
 import vm from 'node:vm'
 
 const creditsOnly = process.argv[3] === 'credits-only'
-const suite = { versions: {}, tests: [], unexpected: [] }
+// 明确的 specimen 参数（由 run.py 按被测对象传入）：legacy = 历史对照包，candidate = 候选包。
+// 不再按版本号阈值判断（已发布的 0.5.3-alpha.1 与候选同版本号，但前者仍是旧 5 route/3 slot）。
+const surface = process.argv[4] === 'legacy' ? 'legacy' : 'candidate'
+const suite = { versions: {}, tests: [], unexpected: [], surface }
 const check = async (name, fn, info=false) => {
   try { suite.tests.push({ name, status:'PASS', observed:await fn() }) }
   catch (e) { suite.tests.push({ name, status:info?'INFO':'FAIL', error:e.message }) }
@@ -44,11 +47,9 @@ const dir='./node_modules/workbuddy-monitor/'
 const { envStatus }=await import(dir+'lib/version.js')
 const { writeState }=await import(dir+'lib/auth.js')
 const manifest=JSON.parse(fs.readFileSync(dir+'package.json'))
-// 被测包按版本精确断言：0.4.0 历史对照包只有 5 个 route、3 个 slot；
-// 0.5.3-alpha.1 起的候选包新增 /api/dsh-workbuddy/model-meta 路由与 conversation.input.model.label 槽位。
-const legacySurface=semver.lt(manifest.version,'0.5.3-alpha.1')
-const expectedRoutes=legacySurface?5:6
-const expectedSlots=legacySurface
+// 历史对照包只有 5 个 route、3 个 slot；候选包新增 /api/dsh-workbuddy/model-meta 路由与 conversation.input.model.label 槽位。
+const expectedRoutes=surface==='legacy'?5:6
+const expectedSlots=surface==='legacy'
   ?['conversation.input.right','settings.section','settings.section.icon']
   :['conversation.input.model.label','conversation.input.right','settings.section','settings.section.icon']
 const routes=new Map(), disposers=[]

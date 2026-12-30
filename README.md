@@ -2,6 +2,14 @@
 
 在 DeepSeek Harness 里查看 WorkBuddy 积分和套餐，切换直连账号，也可把 WorkBuddy 用作模型供应商。
 
+## 0.5.4 更新
+
+- 正式支持企业账号额度及当前 JWT 企业身份修复；明确无限额度时显示「不限」，不显示虚构百分比。
+- 新增模型倍率、标签、拥堵状态、按模型设置推理档位与 WorkBuddy 来源标识。
+- 自动签到跳过企业账号及非活动个人账号；免费额度耗尽后默认不自动切付费，显式开启后仅使用实际触顶账号并在重试前检查取消与配置。
+- 修复多账号模型元数据缓存隔离和切号竞态；远程图标使用统一安全边界。内置素材的来源与再分发说明见下文。
+- 兼容 Harness 0.4.1-alpha.1 和此前已验证的版本。感谢 [@leliu 的 PR #3](https://github.com/9963KK/workbuddy-monitor/pull/3) 与 [PR #4](https://github.com/9963KK/workbuddy-monitor/pull/4)。
+
 ## 0.5.3-alpha.1 预发布
 
 - 支持企业账号积分：严格解析额度，明确无限额度时显示「不限」；刷新令牌和切换账号时使用当前 JWT 的企业 ID。感谢 [@leliu 的 PR #3](https://github.com/9963KK/workbuddy-monitor/pull/3)。

@@ -25,7 +25,8 @@ global.fetch = async (url, opts={}) => {
     request=JSON.parse(opts.body)
     const event={choices:[{delta:{content:'hello',tool_calls:[tool]},finish_reason:'tool_calls'}],
       usage:{prompt_tokens:17,completion_tokens:2,prompt_tokens_details:{cached_tokens:5}}}
-    return new Response('data: '+JSON.stringify(event)+'\n\ndata: [DONE]\n\n')
+    return new Response('data: '+JSON.stringify(event)+'\n\ndata: [DONE]\n\n',
+      {status:200, headers:{'content-type':'text/event-stream'}})
   }
   suite.unexpected.push(url)
   throw Error('unexpected request')
@@ -43,6 +44,13 @@ const dir='./node_modules/workbuddy-monitor/'
 const { envStatus }=await import(dir+'lib/version.js')
 const { writeState }=await import(dir+'lib/auth.js')
 const manifest=JSON.parse(fs.readFileSync(dir+'package.json'))
+// 被测包按版本精确断言：0.4.0 历史对照包只有 5 个 route、3 个 slot；
+// 0.5.3-alpha.1 起的候选包新增 /api/dsh-workbuddy/model-meta 路由与 conversation.input.model.label 槽位。
+const legacySurface=semver.lt(manifest.version,'0.5.3-alpha.1')
+const expectedRoutes=legacySurface?5:6
+const expectedSlots=legacySurface
+  ?['conversation.input.right','settings.section','settings.section.icon']
+  :['conversation.input.model.label','conversation.input.right','settings.section','settings.section.icon']
 const routes=new Map(), disposers=[]
 let adapter, discover, budget
 const image=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64')
@@ -77,9 +85,9 @@ const read=async path=>{
 const select=active=>writeState({mode:'single',active,accounts:['A','B'].map(uid=>({uid,id:uid,access:'mock'+uid}))})
 select('A')
 await check('enable/dispose/re-enable',async()=>{
-  activate(); assert.equal(routes.size,6)
+  activate(); assert.equal(routes.size,expectedRoutes)
   disposers.splice(0).forEach(fn=>fn()); assert.equal(routes.size,0)
-  activate(); assert.equal(routes.size,6)
+  activate(); assert.equal(routes.size,expectedRoutes)
   assert.equal((await read('dsh-workbuddy/diag')).attachments,true)
 })
 await check('panel without injected version',async()=>{
@@ -97,7 +105,7 @@ await check('client slot registration',()=>{
     }}})
   }}}
   vm.runInNewContext(fs.readFileSync(dir+'lib/client.js','utf8'),{window})
-  assert.deepEqual(slots.sort(),['conversation.input.model.label','conversation.input.right','settings.section','settings.section.icon'])
+  assert.deepEqual(slots.sort(),expectedSlots)
   return slots
 })
 await check('discovery',async()=>{

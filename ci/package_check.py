@@ -11,7 +11,7 @@ import tarfile
 ALLOWED = {'README.md', 'package.json', 'cordis.patch.yml',
            'docs/screenshots/credits-web.png', 'docs/screenshots/accounts-web.png'}
 ALLOWED.update('lib/' + module + '.js' for module in
-               'adapter auth catalog client compat engine host login mode snapshot switch version'.split())
+               'adapter auth catalog client compat engine host login mode modelmeta paidstate snapshot switch version'.split())
 
 
 def verify(tgz, dry):

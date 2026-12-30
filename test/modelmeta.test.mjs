@@ -186,9 +186,8 @@ test('paidFallbackFor：仅 allowPaidSwitch 且 freeId 匹配时返回 paidId', 
   assert.equal(paidFallbackFor('workbuddy/hy4.1-flash', config), 'hy4.1-flash-paid')
   assert.equal(paidFallbackFor('hy4.1-flash-paid', config), null)
   assert.equal(paidFallbackFor('off-free', config), null)
-  // 产品配置和在线配置都拿不到时，使用当前已知线路兜底
-  assert.equal(paidFallbackFor('hy4.1-flash', null), 'hy4.1-flash-paid')
-  // 有配置但明确没有 ModelRateLimitCap.lines 时，视为功能关闭，不启用内置兜底
+  // 配置拿不到或明确没有 ModelRateLimitCap.lines：无法确认，不启用
+  assert.equal(paidFallbackFor('hy4.1-flash', null), null)
   assert.equal(paidFallbackFor('hy4.1-flash', { productFeaturesConfig: {} }), null)
 })
 

@@ -27,10 +27,10 @@ test('readWorkBuddyProductConfig 优先读取匹配企业账号的产品快照',
   assert.equal(cfg.modelPromotions[0].id, 'p-snapshot')
 })
 
-test('没有匹配企业账号时回退到最新快照', () => {
-  const cfg = auth.readWorkBuddyProductConfig('ent-unknown')
-  assert.equal(cfg.enterpriseId, 'ent-2')
-  assert.equal(cfg.modelPromotions[0].id, 'p-cache')
+test('没有匹配企业账号时不拿其他企业的快照（返回 null）', () => {
+  assert.equal(auth.readWorkBuddyProductConfig('ent-unknown'), null)
+  // 个人账号（enterpriseId 为空）也不匹配企业快照
+  assert.equal(auth.readWorkBuddyProductConfig(''), null)
 })
 
 test('忽略非产品配置文件', () => {

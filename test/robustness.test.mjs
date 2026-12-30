@@ -98,7 +98,7 @@ test('付费线路解析：异常配置不抛错，且不会让已知线路失�
   Object.defineProperty(throwingConfig, 'productFeaturesConfig', {
     get() { throw new Error('boom') }, enumerable: true,
   })
-  assert.equal(modelmeta.paidFallbackFor('hy4.1-flash', throwingConfig), 'hy4.1-flash-paid')
+  assert.equal(modelmeta.paidFallbackFor('hy4.1-flash', throwingConfig), null)
   const throwingModel = { toString() { throw new Error('boom') } }
   assert.equal(modelmeta.paidFallbackFor(throwingModel, null), null)
   assert.doesNotThrow(() => modelmeta.paidFallbackFor(Symbol('m'), null))
@@ -129,10 +129,9 @@ test('付费线路解析：异常配置不抛错，且不会让已知线路失�
   // paid 元数据不是对象：跳过切换。
   const badPaid = modelmeta.applyPaidFallbackDisplay({ ...meta, 'hy4.1-flash-paid': 'oops' }, null, () => true)
   assert.equal(badPaid['hy4.1-flash'].credits, '0.00x')
-  // 配置读取抛错：退回内置已知线路，付费显示仍生效。
+  // 配置读取抛错：无法确认线路，不切换显示。
   const switched = modelmeta.applyPaidFallbackDisplay(meta, throwingConfig, (id) => id === 'hy4.1-flash')
-  assert.equal(switched['hy4.1-flash'].credits, '0.03x')
-  assert.equal(switched['hy4.1-flash'].paidFallback, true)
+  assert.equal(switched['hy4.1-flash'].credits, '0.00x')
 })
 
 test('buildModelMeta：畸形标签/促销/繁忙度数据不抛错，模型行仍保留', () => {
@@ -211,25 +210,19 @@ test('适配器：productConfig 依赖抛错时免费请求仍正常完成，不
   assert.ok(events.some((e) => e.type === 'text-delta' && e.text === 'free-ok'))
 })
 
-test('适配器：productConfig 依赖抛错时遇到 6004 仍按内置线路切 paid', async (t) => {
+test('适配器：productConfig 依赖抛错时遇到 6004 不切 paid，转 QUOTA 提示', async (t) => {
   paid.resetCapHits()
   const sent = []
   t.mock.method(globalThis, 'fetch', async (url, opts) => {
     const model = JSON.parse(opts.body).model
     sent.push(model)
-    if (model === 'hy4.1-flash') {
-      return new Response('data: {"error":{"code":6004,"message":"daily usage limit reached"}}\n\n', {
-        status: 200, headers: { 'content-type': 'text/event-stream' },
-      })
-    }
-    return new Response('data: {"choices":[{"delta":{"content":"paid-ok"},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n', {
+    return new Response('data: {"error":{"code":6004,"message":"daily usage limit reached"}}\n\n', {
       status: 200, headers: { 'content-type': 'text/event-stream' },
     })
   })
   const adapter = makeAdapter(() => { throw new Error('config boom') })
-  const events = await Array.fromAsync(adapter.stream({ model: 'hy4.1-flash', messages: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }] }))
-  assert.deepEqual(sent, ['hy4.1-flash', 'hy4.1-flash-paid'])
-  assert.ok(events.some((e) => e.type === 'text-delta' && e.text === 'paid-ok'))
-  assert.equal(paid.isCapHit('hy4.1-flash'), true)
+  await assert.rejects(() => Array.fromAsync(adapter.stream({ model: 'hy4.1-flash', messages: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }] })), (e) => e.code === 'QUOTA')
+  assert.deepEqual(sent, ['hy4.1-flash'])
+  assert.equal(paid.isCapHit('hy4.1-flash'), false)
   paid.resetCapHits()
 })

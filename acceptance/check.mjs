@@ -4,7 +4,10 @@ import semver from 'semver'
 import vm from 'node:vm'
 
 const creditsOnly = process.argv[3] === 'credits-only'
-const suite = { versions: {}, tests: [], unexpected: [] }
+// 明确的 specimen 参数（由 run.py 按被测对象传入）：legacy = 历史对照包，candidate = 候选包。
+// 不再按版本号阈值判断（已发布的 0.5.3-alpha.1 与候选同版本号，但前者仍是旧 5 route/3 slot）。
+const surface = process.argv[4] === 'legacy' ? 'legacy' : 'candidate'
+const suite = { versions: {}, tests: [], unexpected: [], surface }
 const check = async (name, fn, info=false) => {
   try { suite.tests.push({ name, status:'PASS', observed:await fn() }) }
   catch (e) { suite.tests.push({ name, status:info?'INFO':'FAIL', error:e.message }) }
@@ -25,7 +28,8 @@ global.fetch = async (url, opts={}) => {
     request=JSON.parse(opts.body)
     const event={choices:[{delta:{content:'hello',tool_calls:[tool]},finish_reason:'tool_calls'}],
       usage:{prompt_tokens:17,completion_tokens:2,prompt_tokens_details:{cached_tokens:5}}}
-    return new Response('data: '+JSON.stringify(event)+'\n\ndata: [DONE]\n\n')
+    return new Response('data: '+JSON.stringify(event)+'\n\ndata: [DONE]\n\n',
+      {status:200, headers:{'content-type':'text/event-stream'}})
   }
   suite.unexpected.push(url)
   throw Error('unexpected request')
@@ -43,6 +47,11 @@ const dir='./node_modules/workbuddy-monitor/'
 const { envStatus }=await import(dir+'lib/version.js')
 const { writeState }=await import(dir+'lib/auth.js')
 const manifest=JSON.parse(fs.readFileSync(dir+'package.json'))
+// 历史对照包只有 5 个 route、3 个 slot；候选包新增 /api/dsh-workbuddy/model-meta 路由与 conversation.input.model.label 槽位。
+const expectedRoutes=surface==='legacy'?5:6
+const expectedSlots=surface==='legacy'
+  ?['conversation.input.right','settings.section','settings.section.icon']
+  :['conversation.input.model.label','conversation.input.right','settings.section','settings.section.icon']
 const routes=new Map(), disposers=[]
 let adapter, discover, budget
 const image=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64')
@@ -77,9 +86,9 @@ const read=async path=>{
 const select=active=>writeState({mode:'single',active,accounts:['A','B'].map(uid=>({uid,id:uid,access:'mock'+uid}))})
 select('A')
 await check('enable/dispose/re-enable',async()=>{
-  activate(); assert.equal(routes.size,5)
+  activate(); assert.equal(routes.size,expectedRoutes)
   disposers.splice(0).forEach(fn=>fn()); assert.equal(routes.size,0)
-  activate(); assert.equal(routes.size,5)
+  activate(); assert.equal(routes.size,expectedRoutes)
   assert.equal((await read('dsh-workbuddy/diag')).attachments,true)
 })
 await check('panel without injected version',async()=>{
@@ -97,7 +106,7 @@ await check('client slot registration',()=>{
     }}})
   }}}
   vm.runInNewContext(fs.readFileSync(dir+'lib/client.js','utf8'),{window})
-  assert.deepEqual(slots.sort(),['conversation.input.right','settings.section','settings.section.icon'])
+  assert.deepEqual(slots.sort(),expectedSlots)
   return slots
 })
 await check('discovery',async()=>{

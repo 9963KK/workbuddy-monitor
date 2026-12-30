@@ -33,6 +33,10 @@ npm run acceptance -- --candidate HEAD
 
 本工具固定 CLI、LLM、semver 和 React 测试依赖版本，传递依赖仍由 npm 解析。修改验收基准或版本支持政策时，请独立复核并更新阴性对照，保留原始失败证据。
 
+## 验收参数
+
+`check.mjs` 接收 `versions-json`、`oracle`（`credits-only` / `historical`）和 `surface`（`legacy` / `candidate`）。`run.py` 按明确的 specimen 角色传入 `surface`：固定历史对照包（A 与 historical B）使用 `legacy`（5 个 route / 3 个 slot），候选包默认使用 `candidate`（6 个 route / 4 个 slot）。不再按版本号阈值判断，因为已发布的 `0.5.3-alpha.1` 与候选同版本号但仍是旧 5 route / 3 slot。若要用 `--candidate` 检查旧表面的历史包，请同时加 `--legacy-surface`。
+
 ## 复测新候选
 
 `npm run acceptance` 继续复现固定 A/B 的失败。用 `npm run acceptance -- --candidate HEAD` 将 B 换为当前已提交的候选，也可指定其他可信本地提交。报告 inputs.B 记录解析后的完整 SHA。候选模式另行打包并安装历史 B，使用同一套检查重新计算原始 A/B 阴性对照，结果在 negativeControl。RC.3 必须能复现历史范围收窄。新候选仍须通过全部准入、安装、配置和组件门槛。

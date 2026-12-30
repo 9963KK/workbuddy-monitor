@@ -19,6 +19,7 @@ PREVIOUS = AB['B']
 parser = argparse.ArgumentParser()
 parser.add_argument('--candidate', help='trusted local commit to compare with A (default: historical B)')
 parser.add_argument('--legacy-quota', action='store_true', help='test a historical candidate with two rings')
+parser.add_argument('--legacy-surface', action='store_true', help='candidate is a legacy package (5 routes / 3 slots)')
 parser.add_argument('--keep-package', action='store_true', help='retain the exact candidate tgz for CI verification')
 args = parser.parse_args()
 if args.keep_package and not args.candidate:
@@ -185,7 +186,9 @@ def main():
         must(npm(home,'install','--legacy-peer-deps',path,'semver@7.8.6','@deepseek-ai/schemastery@3.20.1','react@18.3.1','react-test-renderer@18.3.1'))
         shutil.copy(ROOT/'acceptance/check.mjs', home/'check.mjs')
         oracle = 'credits-only' if key == 'B' and candidate and not args.legacy_quota else 'historical'
-        suite = json.loads(must(execute(home,['check.mjs',json.dumps(VERSIONS+EXTRA),oracle])))
+        # 按明确的 specimen 角色传预期：固定历史对照包为 legacy；候选包默认 candidate。
+        surface = 'candidate' if key == 'B' and candidate and not args.legacy_surface else 'legacy'
+        suite = json.loads(must(execute(home,['check.mjs',json.dumps(VERSIONS+EXTRA),oracle,surface])))
         report['suites'][key] = suite
         for item in suite['tests']:
             print(key,item['status'],item['name'],item.get('error',''),flush=True)

@@ -23,15 +23,19 @@ test('only exact verified hosts with required capabilities pass', () => {
   assert.equal(semver.satisfies('4.3.0', cordisRange), true)
   assert.equal(semver.satisfies('4.3.1-alpha.1', cordisRange), true)
   assert.equal(semver.satisfies('4.3.1-alpha.2', cordisRange), false)
+  assert.equal(semver.satisfies('4.3.1-alpha.3', cordisRange), true)
+  assert.equal(semver.satisfies('4.3.1-alpha.4', cordisRange), false)
   const schemaRange = pkg.peerDependencies['@deepseek-ai/schemastery']
   assert.equal(semver.satisfies('3.21.1-alpha.1', schemaRange), true)
   assert.equal(semver.satisfies('3.21.1-alpha.2', schemaRange), false)
+  assert.equal(semver.satisfies('3.21.1-alpha.3', schemaRange), true)
+  assert.equal(semver.satisfies('3.21.1-alpha.4', schemaRange), false)
   for (const [version, expected] of [
     ['', 'unknown'], ['broken', 'unknown'], ['0.2.2', 'verified'],
     ['0.2.2-rc.5', 'compatible-unverified'], ['0.2.3-alpha.4', 'compatible-unverified'],
     ['0.3.0-rc.2', 'compatible-unverified'], ['0.3.0-rc.3', 'compatible-unverified'], ['0.3.0-rc.4', 'compatible-unverified'],
     ['0.3.0-rc.5', 'compatible-unverified'], ['0.4.0-alpha.1', 'compatible-unverified'], ['0.4.0-rc.1', 'compatible-unverified'],
-    ['0.3.0', 'unsupported'], ['0.4.0', 'unsupported'], ['0.4.0-alpha.2', 'unsupported'], ['0.4.0-rc.2', 'compatible-unverified'], ['0.4.0-rc.3', 'unsupported'], ['0.4.1-alpha.1', 'compatible-unverified'], ['0.4.1-alpha.2', 'unsupported'], ['0.4.1', 'unsupported'],
+    ['0.3.0', 'unsupported'], ['0.4.0', 'unsupported'], ['0.4.0-alpha.2', 'unsupported'], ['0.4.0-rc.2', 'compatible-unverified'], ['0.4.0-rc.3', 'unsupported'], ['0.4.1-alpha.1', 'compatible-unverified'], ['0.4.1-alpha.2', 'compatible-unverified'], ['0.4.1-alpha.3', 'unsupported'], ['0.4.1', 'unsupported'],
   ]) {
     process.env.DSH_VERSION = version
     const env = envStatus(ctx)
